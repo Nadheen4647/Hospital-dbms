@@ -1,0 +1,260 @@
+package nadheen_dbms;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.sql.*;
+
+public class HospitalGUI {
+
+    static final String DB_URL = "jdbc:mysql://localhost:3306/hospital";
+    static final String USER = "root";
+    static final String PASS = "mysqldbms"; // CHANGE if needed
+
+    JFrame frame;
+
+    public HospitalGUI() {
+        frame = new JFrame("Hospital Management System");
+        frame.setSize(900, 500);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.add("Patient", patientPanel());
+        tabs.add("Doctor", doctorPanel());
+        tabs.add("Appointment", appointmentPanel());
+
+        frame.add(tabs);
+        frame.setVisible(true);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    }
+
+    // ================= DATABASE CONNECTION CHECK =================
+    Connection connectDB() {
+        try {
+            return DriverManager.getConnection(DB_URL, USER, PASS);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(null,
+                    "Database Connection Failed!\nCheck Username/Password",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
+    }
+
+    // ================= PATIENT =================
+    JPanel patientPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Name", "Age", "Disease"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+        JButton update = new JButton("Update");
+        JButton delete = new JButton("Delete");
+
+        btn.add(load); btn.add(add); btn.add(update); btn.add(delete);
+
+        load.addActionListener(e -> {
+            model.setRowCount(0);
+            try (Connection c = connectDB();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM patient");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getString(1), rs.getString(2),
+                            rs.getInt(3), rs.getString(4)
+                    });
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        add.addActionListener(e -> {
+            try (Connection c = connectDB()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO patient VALUES (?, ?, ?, ?)");
+
+                ps.setString(1, JOptionPane.showInputDialog("Patient ID"));
+                ps.setString(2, JOptionPane.showInputDialog("Name"));
+                ps.setInt(3, Integer.parseInt(JOptionPane.showInputDialog("Age")));
+                ps.setString(4, JOptionPane.showInputDialog("Disease"));
+
+                ps.executeUpdate();
+                JOptionPane.showMessageDialog(null, "Patient Added!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        update.addActionListener(e -> {
+            int r = table.getSelectedRow();
+            if (r == -1) return;
+
+            String id = model.getValueAt(r, 0).toString();
+
+            try (Connection c = connectDB()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "UPDATE patient SET disease=? WHERE patient_id=?");
+
+                ps.setString(1, JOptionPane.showInputDialog("New Disease"));
+                ps.setString(2, id);
+
+                ps.executeUpdate();
+                JOptionPane.showMessageDialog(null, "Updated!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        delete.addActionListener(e -> {
+            int r = table.getSelectedRow();
+            if (r == -1) return;
+
+            String id = model.getValueAt(r, 0).toString();
+
+            try (Connection c = connectDB()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM patient WHERE patient_id=?");
+
+                ps.setString(1, id);
+                ps.executeUpdate();
+
+                JOptionPane.showMessageDialog(null, "Deleted!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ================= DOCTOR =================
+    JPanel doctorPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Name", "Specialization"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+        JButton delete = new JButton("Delete");
+
+        btn.add(load); btn.add(add); btn.add(delete);
+
+        load.addActionListener(e -> {
+            model.setRowCount(0);
+            try (Connection c = connectDB();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM doctor");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getString(1), rs.getString(2), rs.getString(3)
+                    });
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        add.addActionListener(e -> {
+            try (Connection c = connectDB()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO doctor VALUES (?, ?, ?)");
+
+                ps.setString(1, JOptionPane.showInputDialog("Doctor ID"));
+                ps.setString(2, JOptionPane.showInputDialog("Name"));
+                ps.setString(3, JOptionPane.showInputDialog("Specialization"));
+
+                ps.executeUpdate();
+                JOptionPane.showMessageDialog(null, "Doctor Added!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        delete.addActionListener(e -> {
+            int r = table.getSelectedRow();
+            if (r == -1) return;
+
+            String id = model.getValueAt(r, 0).toString();
+
+            try (Connection c = connectDB()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM doctor WHERE doctor_id=?");
+
+                ps.setString(1, id);
+                ps.executeUpdate();
+
+                JOptionPane.showMessageDialog(null, "Deleted!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ================= APPOINTMENT =================
+    JPanel appointmentPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Patient ID", "Doctor ID", "Date"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+
+        btn.add(load); btn.add(add);
+
+        load.addActionListener(e -> {
+            model.setRowCount(0);
+            try (Connection c = connectDB();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM appointment");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getString(1), rs.getString(2),
+                            rs.getString(3), rs.getDate(4)
+                    });
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        add.addActionListener(e -> {
+            try (Connection c = connectDB()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO appointment VALUES (?, ?, ?, ?)");
+
+                ps.setString(1, JOptionPane.showInputDialog("Appointment ID"));
+                ps.setString(2, JOptionPane.showInputDialog("Patient ID"));
+                ps.setString(3, JOptionPane.showInputDialog("Doctor ID"));
+                ps.setString(4, JOptionPane.showInputDialog("Date (YYYY-MM-DD)"));
+
+                ps.executeUpdate();
+                JOptionPane.showMessageDialog(null, "Appointment Added!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    public static void main(String[] args) {
+        new HospitalGUI();
+    }
+}
